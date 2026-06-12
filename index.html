@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Immortal Enterprises — Building Modern Consumer Experiences</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600&family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9A84C;--gold-light:#E8C96A;--gold-dim:#8A6A28;
+  --cyan:#00D4FF;--cyan-dim:#0099BB;
+  --bg:#05070D;--bg2:#080C16;--bg3:#0C1220;
+  --glass:rgba(255,255,255,0.04);--glass-border:rgba(201,168,76,0.18);
+  --text:#F0F4FF;--text-muted:rgba(240,244,255,0.55);--text-dim:rgba(240,244,255,0.35);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow-x:hidden;line-height:1.6}
+#particle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.5}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.2rem 3rem;display:flex;align-items:center;justify-content:space-between;background:rgba(5,7,13,0.7);backdrop-filter:blur(20px);border-bottom:0.5px solid var(--glass-border)}
+.nav-logo{font-family:'Cinzel',serif;font-size:1.1rem;font-weight:700;letter-spacing:0.12em;color:var(--gold);text-decoration:none}
+.nav-logo span{color:var(--text);font-weight:400}
+.nav-links{display:flex;gap:2.5rem;list-style:none}
+.nav-links a{text-decoration:none;font-size:0.78rem;font-weight:500;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-muted);transition:color 0.3s}
+.nav-links a:hover{color:var(--gold)}
+.nav-cta{font-family:'Inter',sans-serif;font-size:0.75rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:0.55rem 1.4rem;border:1px solid var(--gold-dim);color:var(--gold);background:transparent;cursor:pointer;transition:all 0.3s;text-decoration:none}
+.nav-cta:hover{background:var(--gold);color:var(--bg)}
+
+section{position:relative;z-index:1}
+
+/* HERO — full-screen cinematic, logo centered */
+#hero{
+  position:relative;width:100%;height:100vh;min-height:600px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;padding:0;
+}
+/* 3D canvas fills the whole hero */
+#logo-canvas-wrap{
+  position:absolute;inset:0;width:100%;height:100%;z-index:1;
+}
+#logo-canvas-wrap canvas{display:block;width:100%!important;height:100%!important}
+/* radial glow behind logo */
+.hero-glow{
+  position:absolute;width:60vw;height:60vw;max-width:700px;max-height:700px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(232,114,40,0.09) 0%,transparent 68%);
+  top:50%;left:50%;transform:translate(-50%,-55%);
+  pointer-events:none;z-index:0;
+}
+/* text block sits above canvas, centered lower half */
+.hero-text{
+  position:absolute;bottom:7.5rem;left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;
+  z-index:3;pointer-events:none;
+  animation:heroFadeUp 1.2s 0.6s both ease-out;
+}
+@keyframes heroFadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.hero-brand{
+  font-family:'Cinzel',serif;
+  font-size:clamp(1.5rem,4vw,2.8rem);
+  font-weight:800;letter-spacing:0.2em;text-transform:uppercase;
+  color:#3B82C4;
+  text-shadow:0 0 40px rgba(59,130,196,0.45);
+  line-height:1;margin-bottom:0.5rem;
+}
+.hero-tagline{
+  font-size:clamp(0.65rem,1.4vw,0.9rem);
+  letter-spacing:0.3em;text-transform:uppercase;
+  color:#E87228;
+  text-shadow:0 0 20px rgba(232,114,40,0.4);
+  font-weight:600;margin-bottom:0;
+}
+/* controls row */
+.hero-controls{
+  position:absolute;bottom:2rem;left:0;right:0;
+  display:flex;justify-content:center;gap:0.8rem;flex-wrap:wrap;
+  z-index:4;
+}
+.hctrl{
+  font-family:'Inter',sans-serif;
+  font-size:0.7rem;font-weight:600;letter-spacing:0.13em;text-transform:uppercase;
+  padding:0.5rem 1.3rem;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.18);
+  color:rgba(255,255,255,0.65);
+  cursor:pointer;transition:all 0.25s;
+}
+.hctrl:hover,.hctrl.active{
+  background:rgba(232,114,40,0.25);
+  border-color:rgba(232,114,40,0.7);
+  color:#fff;
+}
+/* drag hint */
+.hero-drag-hint{
+  position:absolute;top:calc(50% + 22vmin);left:50%;transform:translateX(-50%);
+  font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;
+  color:rgba(255,255,255,0.18);pointer-events:none;white-space:nowrap;z-index:3;
+}
+/* scroll cue */
+.hero-scroll{
+  position:absolute;bottom:0.2rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:0.3rem;
+  color:rgba(240,244,255,0.2);font-size:0.58rem;letter-spacing:0.2em;
+  text-transform:uppercase;z-index:4;pointer-events:none;
+}
+.scroll-line{width:1px;height:28px;background:linear-gradient(to bottom,rgba(201,168,76,0.5),transparent);animation:scrollpulse 2s ease-in-out infinite}
+@keyframes scrollpulse{0%,100%{opacity:0.25}50%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* keep h1 for rest of page */
+h1{font-family:'Cinzel',serif;font-size:clamp(2rem,3.5vw,3.6rem);font-weight:700;line-height:1.12;letter-spacing:0.02em;max-width:600px;margin:0 0 1rem}
+h1 .accent{color:var(--gold)}
+.hero-eyebrow{font-size:0.7rem;font-weight:600;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem}
+.hero-sub{font-size:1rem;color:var(--text-muted);max-width:480px;margin:0 0 2.4rem;font-weight:300;line-height:1.75}
+.hero-btns{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.btn-primary{padding:0.85rem 2.2rem;background:var(--gold);color:#05070D;font-weight:700;font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;border:none;cursor:pointer;text-decoration:none;transition:all 0.3s;display:inline-block}
+.btn-primary:hover{background:var(--gold-light);transform:translateY(-2px)}
+.btn-outline{padding:0.85rem 2.2rem;background:transparent;color:var(--text-muted);font-weight:500;font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;border:1px solid rgba(240,244,255,0.2);cursor:pointer;text-decoration:none;transition:all 0.3s;display:inline-block}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+
+.section-divider{width:60px;height:1px;background:linear-gradient(to right,transparent,var(--gold),transparent);margin:0 auto 1.5rem}
+
+/* ABOUT */
+#about{padding:8rem 3rem;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
+.about-label{font-size:0.7rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--gold);margin-bottom:0.8rem}
+h2{font-family:'Cinzel',serif;font-size:clamp(1.8rem,3vw,2.8rem);font-weight:600;line-height:1.2;margin-bottom:1.2rem;letter-spacing:0.02em}
+.about-text{color:var(--text-muted);font-size:1rem;line-height:1.8;margin-bottom:1.2rem}
+.about-quote{border-left:2px solid var(--gold);padding:0.8rem 1.2rem;font-family:'Cinzel',serif;font-size:0.95rem;color:var(--gold);font-style:italic;background:rgba(201,168,76,0.05);margin-top:1.5rem}
+.about-stats{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.stat-card{background:var(--glass);border:0.5px solid var(--glass-border);padding:1.5rem;text-align:center;position:relative;overflow:hidden;transition:border-color 0.3s}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--gold),transparent)}
+.stat-card:hover{border-color:rgba(201,168,76,0.45)}
+.stat-num{font-family:'Cinzel',serif;font-size:2.2rem;font-weight:700;color:var(--gold);display:block;line-height:1;margin-bottom:0.3rem}
+.stat-label{font-size:0.72rem;color:var(--text-muted);letter-spacing:0.12em;text-transform:uppercase}
+
+/* BUSINESSES */
+#businesses{padding:7rem 3rem;max-width:1300px;margin:0 auto}
+.section-header{text-align:center;margin-bottom:4.5rem}
+.biz-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem}
+
+.biz-card{background:var(--glass);border:0.5px solid rgba(255,255,255,0.07);padding:2rem 1.6rem;position:relative;overflow:hidden;cursor:pointer;transition:all 0.4s cubic-bezier(0.23,1,0.32,1)}
+.biz-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,rgba(201,168,76,0.04));opacity:0;transition:opacity 0.4s}
+.biz-card:hover{transform:translateY(-6px);border-color:rgba(201,168,76,0.35);box-shadow:0 30px 60px rgba(0,0,0,0.4)}
+.biz-card:hover::after{opacity:1}
+
+.biz-card.firstcry{--bc:#FF7850;--bcl:rgba(255,120,80,0.12)}
+.biz-card.lenskart{--bc:#00B4DC;--bcl:rgba(0,180,220,0.1)}
+.biz-card.bodyzone{--bc:#50DC78;--bcl:rgba(80,220,120,0.1)}
+.biz-card.arvind{--bc:#C9A84C;--bcl:rgba(201,168,76,0.1)}
+
+.biz-icon-ring{width:52px;height:52px;border-radius:50%;border:1px solid;border-color:var(--bc);opacity:0.6;display:flex;align-items:center;justify-content:center;margin-bottom:1.2rem}
+.biz-icon{font-size:1.5rem;line-height:1}
+.biz-accent{display:inline-block;padding:0.2rem 0.6rem;font-size:0.62rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;background:var(--bcl);color:var(--bc);margin-bottom:0.5rem}
+.biz-name{font-family:'Cinzel',serif;font-size:1.2rem;font-weight:700;margin-bottom:0.35rem;letter-spacing:0.04em}
+.biz-units{font-size:0.75rem;color:var(--text-muted);margin-bottom:1rem;letter-spacing:0.06em}
+.biz-desc{font-size:0.85rem;color:var(--text-muted);line-height:1.7;margin-bottom:1.2rem}
+.biz-divider{height:0.5px;background:rgba(255,255,255,0.07);margin-bottom:1rem}
+.biz-highlights{list-style:none;display:flex;flex-direction:column;gap:0.4rem}
+.biz-highlights li{font-size:0.77rem;color:var(--text-dim);padding-left:1rem;position:relative}
+.biz-highlights li::before{content:'—';position:absolute;left:0;color:var(--gold-dim);font-size:0.7rem}
+.biz-cta{display:flex;align-items:center;gap:0.4rem;margin-top:1.4rem;font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dim);transition:color 0.3s}
+.biz-card:hover .biz-cta{color:var(--gold)}
+.biz-arrow{width:20px;height:1px;background:currentColor;position:relative;transition:width 0.3s}
+.biz-arrow::after{content:'';position:absolute;right:-1px;top:-3px;width:6px;height:6px;border-right:1.5px solid;border-top:1.5px solid;transform:rotate(45deg);border-color:currentColor}
+.biz-card:hover .biz-arrow{width:30px}
+
+/* LOCATIONS */
+#locations{padding:7rem 3rem;max-width:1200px;margin:0 auto}
+.locations-filter{display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:3rem}
+.filter-btn{font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;padding:0.5rem 1.2rem;background:transparent;border:0.5px solid rgba(255,255,255,0.12);color:var(--text-muted);cursor:pointer;transition:all 0.3s;font-family:'Inter',sans-serif}
+.filter-btn:hover,.filter-btn.active{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,0.06)}
+.locations-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+.loc-card{background:var(--glass);border:0.5px solid rgba(255,255,255,0.07);padding:1.5rem;position:relative;overflow:hidden;transition:all 0.35s cubic-bezier(0.23,1,0.32,1)}
+.loc-card:hover{border-color:rgba(201,168,76,0.3);transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,0.3)}
+.loc-card[data-brand="firstcry"]{--lc:rgba(255,120,80,0.7);--lcb:rgba(255,120,80,0.08)}
+.loc-card[data-brand="lenskart"]{--lc:rgba(0,180,220,0.7);--lcb:rgba(0,180,220,0.08)}
+.loc-card[data-brand="bodyzone"]{--lc:rgba(80,220,120,0.7);--lcb:rgba(80,220,120,0.08)}
+.loc-card[data-brand="arvind"]{--lc:rgba(201,168,76,0.7);--lcb:rgba(201,168,76,0.08)}
+.loc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--lc)}
+.loc-brand-tag{display:inline-block;font-size:0.6rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:0.2rem 0.55rem;background:var(--lcb);color:var(--lc);margin-bottom:0.8rem}
+.loc-name{font-family:'Cinzel',serif;font-size:1rem;font-weight:600;margin-bottom:0.6rem;letter-spacing:0.03em;line-height:1.3}
+.loc-address{font-size:0.8rem;color:var(--text-muted);line-height:1.65;margin-bottom:1rem}
+.loc-map-btn{display:inline-flex;align-items:center;gap:0.4rem;font-size:0.7rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold-dim);text-decoration:none;transition:color 0.3s;border:none;background:transparent;cursor:pointer;font-family:'Inter',sans-serif;padding:0}
+.loc-card:hover .loc-map-btn{color:var(--gold)}
+.loc-map-btn svg{width:12px;height:12px;flex-shrink:0}
+.loc-card.hidden{display:none}
+
+/* METRICS */
+#metrics{padding:7rem 3rem;background:var(--bg2);border-top:0.5px solid rgba(201,168,76,0.1);border-bottom:0.5px solid rgba(201,168,76,0.1)}
+.metrics-inner{max-width:1100px;margin:0 auto}
+.metrics-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:0.5px solid rgba(201,168,76,0.15);margin-top:3rem}
+.metric-item{padding:2.5rem 1.5rem;text-align:center;border-right:0.5px solid rgba(201,168,76,0.1);position:relative;overflow:hidden;transition:background 0.3s}
+.metric-item:last-child{border-right:none}
+.metric-item:hover{background:rgba(201,168,76,0.03)}
+.metric-value{font-family:'Cinzel',serif;font-size:2.6rem;font-weight:700;color:var(--gold);display:block;line-height:1;margin-bottom:0.4rem}
+.metric-plus{font-size:1.6rem;vertical-align:super}
+.metric-desc{font-size:0.72rem;color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase}
+
+/* TIMELINE */
+#timeline{padding:7rem 3rem;max-width:900px;margin:0 auto}
+.timeline-list{position:relative;margin-top:3.5rem;padding-left:2rem}
+.timeline-list::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--gold),rgba(201,168,76,0.1))}
+.timeline-item{position:relative;padding:0 0 3rem 2.5rem}
+.timeline-dot{position:absolute;left:-8px;top:4px;width:15px;height:15px;border-radius:50%;border:1px solid var(--gold);background:var(--bg);display:flex;align-items:center;justify-content:center}
+.timeline-dot-inner{width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.timeline-year{font-size:0.68rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:0.4rem}
+.timeline-title{font-family:'Cinzel',serif;font-size:1.1rem;font-weight:600;margin-bottom:0.4rem}
+.timeline-desc{font-size:0.88rem;color:var(--text-muted);line-height:1.7}
+
+/* VISION */
+#vision{padding:8rem 3rem;text-align:center;position:relative;overflow:hidden}
+.vision-bg{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(201,168,76,0.05) 0%,transparent 65%);pointer-events:none}
+.vision-inner{max-width:700px;margin:0 auto;position:relative}
+.vision-quote{font-family:'Cinzel',serif;font-size:clamp(1.3rem,2.5vw,2rem);font-weight:400;line-height:1.5;color:var(--text);margin:2rem 0;letter-spacing:0.02em}
+.vision-quote em{color:var(--gold);font-style:normal}
+.vision-pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:3.5rem}
+.pillar{padding:1.5rem 1rem;border:0.5px solid rgba(201,168,76,0.12);text-align:left;position:relative;overflow:hidden}
+.pillar::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(to right,var(--gold),transparent)}
+.pillar-icon{font-size:1.5rem;margin-bottom:0.8rem;display:block}
+.pillar-title{font-family:'Cinzel',serif;font-size:0.85rem;font-weight:600;margin-bottom:0.4rem;letter-spacing:0.06em}
+.pillar-text{font-size:0.8rem;color:var(--text-muted);line-height:1.65}
+
+/* CONTACT */
+#contact{padding:7rem 3rem;background:var(--bg2);border-top:0.5px solid rgba(201,168,76,0.1)}
+.contact-inner{max-width:700px;margin:0 auto;text-align:center}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:3rem;text-align:left}
+.contact-field{display:flex;flex-direction:column;gap:0.4rem}
+.contact-field label{font-size:0.7rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold)}
+.contact-field input,.contact-field textarea{background:rgba(255,255,255,0.04);border:0.5px solid rgba(201,168,76,0.2);color:var(--text);font-family:'Inter',sans-serif;font-size:0.9rem;padding:0.75rem 1rem;outline:none;transition:border-color 0.3s;resize:none;width:100%}
+.contact-field input::placeholder,.contact-field textarea::placeholder{color:var(--text-dim)}
+.contact-field input:focus,.contact-field textarea:focus{border-color:rgba(201,168,76,0.5)}
+.contact-field.full{grid-column:1/-1}
+.contact-submit{margin-top:1.5rem;text-align:center}
+
+/* FOOTER */
+footer{padding:2.5rem 3rem;border-top:0.5px solid rgba(201,168,76,0.1);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.footer-logo{font-family:'Cinzel',serif;font-size:0.9rem;font-weight:700;color:var(--gold);letter-spacing:0.12em}
+.footer-brands{display:flex;gap:1.2rem;flex-wrap:wrap;align-items:center}
+.footer-brand{font-size:0.7rem;color:var(--text-dim);letter-spacing:0.08em}
+.footer-sep{color:var(--gold-dim);font-size:0.6rem}
+.footer-text{font-size:0.72rem;color:var(--text-dim);letter-spacing:0.06em}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(30px);transition:all 0.8s cubic-bezier(0.23,1,0.32,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:0.1s}.reveal-delay-2{transition-delay:0.2s}
+.reveal-delay-3{transition-delay:0.3s}.reveal-delay-4{transition-delay:0.4s}
+
+@media(max-width:1100px){.biz-grid{grid-template-columns:repeat(2,1fr)}.metrics-grid{grid-template-columns:repeat(3,1fr)}.metric-item:nth-child(4),.metric-item:nth-child(5){border-top:0.5px solid rgba(201,168,76,0.1)}.metric-item:nth-child(3){border-right:none}}
+@media(max-width:900px){nav{padding:1rem 1.5rem}.nav-links{display:none}#hero{grid-template-columns:1fr;min-height:auto}.hero-left{padding:7rem 1.5rem 2rem;text-align:center;align-items:center}.hero-left h1,.hero-left .hero-sub{max-width:100%}.hero-left .hero-btns{justify-content:center}.hero-left .hero-scroll{justify-content:center}.hero-right{height:70vw;min-height:300px}#about{grid-template-columns:1fr;gap:2.5rem;padding:5rem 1.5rem}.biz-grid,.locations-grid,.vision-pillars{grid-template-columns:1fr}#businesses,#locations,#metrics,#timeline,#vision,#contact{padding:5rem 1.5rem}.metrics-grid{grid-template-columns:1fr 1fr}footer{flex-direction:column;text-align:center}}
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+
+<nav>
+  <a href="#hero" class="nav-logo">IMMORTAL<span> ENTERPRISES</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#businesses">Divisions</a></li>
+    <li><a href="#locations">Locations</a></li>
+    <li><a href="#metrics">Metrics</a></li>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Partner With Us</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-glow"></div>
+
+  <!-- 3D Logo canvas — fills entire hero -->
+  <div id="logo-canvas-wrap"></div>
+
+  <!-- Brand name + tagline centered over canvas -->
+  <div class="hero-text">
+    <div class="hero-brand">ImmortalL EnterpriseS</div>
+    <div class="hero-tagline">InnovatinG WitH YoU</div>
+  </div>
+
+  <!-- Controls row at bottom -->
+  <div class="hero-controls">
+    <button class="hctrl active" id="btn-spin">Auto Rotate</button>
+    <button class="hctrl" id="btn-explode">Explode View</button>
+    <button class="hctrl" id="btn-glow">Pulse Glow</button>
+  </div>
+
+  <!-- Subtle drag hint -->
+  <div class="hero-drag-hint">⟳ Drag to rotate · Scroll to zoom</div>
+
+  <!-- Scroll cue -->
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <p class="about-label">Who We Are</p>
+    <h2>An Enterprise Built on <span style="color:var(--gold)">Vision</span></h2>
+    <p class="about-text">Immortal Enterprises is a multi-brand consumer franchise group headquartered in Pune, Maharashtra. We operate across four high-impact sectors — child retail, precision eyewear, premium fitness, and fashion — under a unified vision of building exceptional consumer touchpoints.</p>
+    <p class="about-text">Each division is managed with the discipline of a corporate enterprise and the care of a family business, ensuring our customers receive world-class service at every interaction.</p>
+    <div class="about-quote">"We don't just run franchises — we build institutions that communities rely on."</div>
+  </div>
+  <div class="about-stats reveal reveal-delay-2">
+    <div class="stat-card"><span class="stat-num">7</span><span class="stat-label">Active Locations</span></div>
+    <div class="stat-card"><span class="stat-num">4</span><span class="stat-label">Brand Divisions</span></div>
+    <div class="stat-card"><span class="stat-num">4</span><span class="stat-label">FirstCry Outlets</span></div>
+    <div class="stat-card"><span class="stat-num">∞</span><span class="stat-label">Ambition</span></div>
+  </div>
+</section>
+
+<!-- BUSINESSES -->
+<section id="businesses">
+  <div class="section-header reveal">
+    <p class="about-label">Our Divisions</p>
+    <div class="section-divider"></div>
+    <h2>The Immortal Portfolio</h2>
+    <p style="color:var(--text-muted);max-width:500px;margin:0.8rem auto 0;font-size:0.95rem;line-height:1.7">Four powerful brands. One shared commitment to excellence across Maharashtra.</p>
+  </div>
+  <div class="biz-grid">
+    <!-- FIRSTCRY -->
+    <div class="biz-card firstcry reveal">
+      <div class="biz-icon-ring"><span class="biz-icon">🍼</span></div>
+      <span class="biz-accent">Retail · Baby &amp; Kids</span>
+      <h3 class="biz-name">FirstCry</h3>
+      <p class="biz-units">5 Outlets across Pune &amp; Baramati</p>
+      <p class="biz-desc">As one of India's leading baby product chains, our five FirstCry outlets serve thousands of young families with premium products spanning clothing, toys, nutrition, and essentials.</p>
+      <div class="biz-divider"></div>
+      <ul class="biz-highlights">
+        <li>Premium baby &amp; toddler products</li>
+        <li>Trusted by thousands of families</li>
+        <li>Expert in-store consultation</li>
+        <li>India's #1 baby retail brand</li>
+      </ul>
+      <div class="biz-cta"><span>Explore Division</span><div class="biz-arrow"></div></div>
+    </div>
+    <!-- LENSKART -->
+    <div class="biz-card lenskart reveal reveal-delay-1">
+      <div class="biz-icon-ring"><span class="biz-icon">👓</span></div>
+      <span class="biz-accent">Retail · Eyewear</span>
+      <h3 class="biz-name">Lenskart</h3>
+      <p class="biz-units">1 Outlet · Baramati</p>
+      <p class="biz-desc">Our Lenskart franchise brings India's most innovative eyewear brand to Maharashtra — combining cutting-edge optical technology with a curated selection of frames and lenses.</p>
+      <div class="biz-divider"></div>
+      <ul class="biz-highlights">
+        <li>Latest frames &amp; lens technology</li>
+        <li>Digital eye testing in-store</li>
+        <li>Premium &amp; affordable collections</li>
+        <li>India's fastest-growing eyewear brand</li>
+      </ul>
+      <div class="biz-cta"><span>Explore Division</span><div class="biz-arrow"></div></div>
+    </div>
+    <!-- BODYZONE -->
+    <div class="biz-card bodyzone reveal reveal-delay-2">
+      <div class="biz-icon-ring"><span class="biz-icon">💪</span></div>
+      <span class="biz-accent">Fitness · Premium Gym</span>
+      <h3 class="biz-name">Bodyzone Gym</h3>
+      <p class="biz-units">1 Centre · Keshav Nagar, Pune</p>
+      <p class="biz-desc">Where performance meets community. State-of-the-art equipment, certified trainers, curated fitness programmes, and an atmosphere that drives real results.</p>
+      <div class="biz-divider"></div>
+      <ul class="biz-highlights">
+        <li>World-class equipment &amp; facilities</li>
+        <li>Certified personal trainers</li>
+        <li>Flexible membership plans</li>
+        <li>Group classes &amp; nutrition guidance</li>
+      </ul>
+      <div class="biz-cta"><span>Explore Division</span><div class="biz-arrow"></div></div>
+    </div>
+    <!-- ARVIND -->
+    <div class="biz-card arvind reveal reveal-delay-3">
+      <div class="biz-icon-ring"><span class="biz-icon">👔</span></div>
+      <span class="biz-accent">Fashion · Lifestyle Retail</span>
+      <h3 class="biz-name">Arvind Store</h3>
+      <p class="biz-units">1 Store · Manjri, Pune</p>
+      <p class="biz-desc">Representing one of India's most iconic textile and fashion conglomerates, our Arvind Store brings premium brands and curated fashion to the heart of Pune's Manjri corridor.</p>
+      <div class="biz-divider"></div>
+      <ul class="biz-highlights">
+        <li>Premium fashion &amp; lifestyle brands</li>
+        <li>India's leading textile conglomerate</li>
+        <li>Men's, women's &amp; occasion wear</li>
+        <li>Trusted for over 85 years nationally</li>
+      </ul>
+      <div class="biz-cta"><span>Explore Division</span><div class="biz-arrow"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOCATIONS -->
+<section id="locations">
+  <div class="section-header reveal">
+    <p class="about-label">Our Stores</p>
+    <div class="section-divider"></div>
+    <h2>Find Us Near You</h2>
+    <p style="color:var(--text-muted);max-width:480px;margin:0.8rem auto 0;font-size:0.95rem;line-height:1.7">Seven locations across Pune and Baramati, Maharashtra.</p>
+  </div>
+  <div class="locations-filter reveal reveal-delay-1">
+    <button class="filter-btn active" data-filter="all">All Locations</button>
+    <button class="filter-btn" data-filter="firstcry">FirstCry</button>
+    <button class="filter-btn" data-filter="lenskart">Lenskart</button>
+    <button class="filter-btn" data-filter="bodyzone">Bodyzone</button>
+    <button class="filter-btn" data-filter="arvind">Arvind</button>
+  </div>
+  <div class="locations-grid reveal reveal-delay-2">
+
+    <!-- LENSKART BARAMATI -->
+    <div class="loc-card" data-brand="lenskart">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">Lenskart</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Baramati</span>
+      </div>
+      <h4 class="loc-name">Lenskart · Baramati</h4>
+      <p class="loc-address">Plot No. 4/5, Ajinkya Bazar, Gat No-279, 1/B, Baramati–Bhigwan Road, near Axis Bank, Baramati, Maharashtra 413102</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=Plot+No+4/5+Ajinkya+Bazar+Baramati+Maharashtra+413102" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+    <!-- FIRSTCRY MANJRI -->
+    <div class="loc-card" data-brand="firstcry">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">FirstCry</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Pune · Manjri</span>
+      </div>
+      <h4 class="loc-name">FirstCry · Pune Manjri</h4>
+      <p class="loc-address">CK Plaza, Survey No. 68, Manjri A/6, Shewalewadi Phata, near Pune–Solapur Road, Pune, Maharashtra 412307</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=CK+Plaza+Survey+No+68+Manjri+Pune+412307" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+    <!-- FIRSTCRY FURSUNGI -->
+    <div class="loc-card" data-brand="firstcry">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">FirstCry</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Pune · Fursungi</span>
+      </div>
+      <h4 class="loc-name">FirstCry · Pune Fursungi</h4>
+      <p class="loc-address">S. No. 177, Shop No. 1–6, Upper Ground Floor, Phursungi, Bhekrai Nagar, Maharashtra 412308</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=Survey+No+177+Phursungi+Bhekrai+Nagar+Maharashtra+412308" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+    <!-- FIRSTCRY PIMPLE SAUDAGAR -->
+    <div class="loc-card" data-brand="firstcry">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">FirstCry</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Pune · Pimple Saudagar</span>
+      </div>
+      <h4 class="loc-name">FirstCry · Pimple Saudagar</h4>
+      <p class="loc-address">Govind Garden Chowk, Kate Vasti Road, Mithila Nagari, Pimple Saudagar, Pimpri-Chinchwad, Pune, Maharashtra 411027</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=Govind+Garden+Chowk+Kate+Vasti+Road+Pimple+Saudagar+Pune+411027" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+    <!-- FIRSTCRY CHINCHWAD -->
+    <div class="loc-card" data-brand="firstcry">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">FirstCry</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Pune · Chinchwad</span>
+      </div>
+      <h4 class="loc-name">FirstCry · Chinchwad</h4>
+      <p class="loc-address">Sukhwani Udyan Building, Shop No. 1, 2 &amp; 3, Pune, Maharashtra 411033</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=Sukhwani+Udyan+Building+Chinchwad+Pune+411033" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+    <!-- BODYZONE -->
+    <div class="loc-card" data-brand="bodyzone">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">Bodyzone</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Pune · Keshav Nagar</span>
+      </div>
+      <h4 class="loc-name">Bodyzone Gym · Keshav Nagar</h4>
+      <p class="loc-address">Anantara Whitefield, 2nd Floor, Near The Orbis School, Lonkar Nagar, Keshav Nagar, Pune, Maharashtra 411036</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=Anantara+Whitefield+Lonkar+Nagar+Keshav+Nagar+Pune+411036" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+    <!-- ARVIND STORE -->
+    <div class="loc-card" data-brand="arvind">
+      <div class="loc-card-top" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.8rem">
+        <span class="loc-brand-tag">Arvind</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);letter-spacing:0.08em">Pune · Manjri</span>
+      </div>
+      <h4 class="loc-name">Arvind Store · Manjri</h4>
+      <p class="loc-address">CK Plaza, Survey No. 68, Manjri A/6, Shewalewadi Phata, near Pune–Solapur Road, Pune, Maharashtra 412307</p>
+      <a class="loc-map-btn" href="https://maps.google.com?q=CK+Plaza+Survey+No+68+Manjri+Pune+412307" target="_blank">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        View on Maps
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<!-- METRICS -->
+<section id="metrics">
+  <div class="metrics-inner">
+    <div class="section-header reveal">
+      <p class="about-label">By The Numbers</p>
+      <div class="section-divider"></div>
+      <h2>Enterprise at Scale</h2>
+    </div>
+    <div class="metrics-grid reveal reveal-delay-1">
+      <div class="metric-item"><span class="metric-value">7</span><span class="metric-desc">Active Locations</span></div>
+      <div class="metric-item"><span class="metric-value">4</span><span class="metric-desc">Power Brands</span></div>
+      <div class="metric-item"><span class="metric-value">50K<span class="metric-plus">+</span></span><span class="metric-desc">Happy Customers</span></div>
+      <div class="metric-item"><span class="metric-value">2</span><span class="metric-desc">Cities Covered</span></div>
+      <div class="metric-item"><span class="metric-value">∞</span><span class="metric-desc">Growth Potential</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <div class="section-header reveal">
+    <p class="about-label">Our Journey</p>
+    <div class="section-divider"></div>
+    <h2>The Immortal Timeline</h2>
+  </div>
+  <div class="timeline-list">
+    <div class="timeline-item reveal">
+      <div class="timeline-dot"><div class="timeline-dot-inner"></div></div>
+      <p class="timeline-year">The Beginning</p>
+      <h3 class="timeline-title">Immortal Enterprises Founded</h3>
+      <p class="timeline-desc">With bold ambition and a clear vision, Immortal Enterprises was founded in Pune, Maharashtra — committed to building scalable consumer businesses across key sectors.</p>
+    </div>
+    <div class="timeline-item reveal reveal-delay-1">
+      <div class="timeline-dot"><div class="timeline-dot-inner"></div></div>
+      <p class="timeline-year">FirstCry Partnership</p>
+      <h3 class="timeline-title">First Franchise Agreement Signed</h3>
+      <p class="timeline-desc">We partnered with FirstCry — India's leading baby &amp; kids retail brand — launching our first outlet in Pune. The response from families was immediate and overwhelming.</p>
+    </div>
+    <div class="timeline-item reveal reveal-delay-2">
+      <div class="timeline-dot"><div class="timeline-dot-inner"></div></div>
+      <p class="timeline-year">Rapid Expansion</p>
+      <h3 class="timeline-title">Five FirstCry Outlets Operational</h3>
+      <p class="timeline-desc">Scaling from one to five — our FirstCry network now serves families across Manjri, Fursungi, Pimple Saudagar, Chinchwad, and the Baramati region.</p>
+    </div>
+    <div class="timeline-item reveal reveal-delay-3">
+      <div class="timeline-dot"><div class="timeline-dot-inner"></div></div>
+      <p class="timeline-year">Diversification</p>
+      <h3 class="timeline-title">Lenskart, Bodyzone &amp; Arvind Join the Portfolio</h3>
+      <p class="timeline-desc">Expanding beyond baby retail, we launched our Lenskart franchise, Bodyzone Gym, and Arvind Store — cementing our presence across eyewear, fitness, and fashion.</p>
+    </div>
+    <div class="timeline-item reveal reveal-delay-4">
+      <div class="timeline-dot"><div class="timeline-dot-inner" style="background:var(--cyan)"></div></div>
+      <p class="timeline-year" style="color:var(--cyan)">Now &amp; Beyond</p>
+      <h3 class="timeline-title">Phase II — Expansion Underway</h3>
+      <p class="timeline-desc">With seven operational locations across two cities, Immortal Enterprises is actively exploring new franchise partnerships, geographies, and verticals for the next phase of growth.</p>
+    </div>
+  </div>
+</section>
+
+<!-- VISION -->
+<section id="vision">
+  <div class="vision-bg"></div>
+  <div class="vision-inner">
+    <div class="section-header reveal">
+      <p class="about-label">Our Vision</p>
+      <div class="section-divider"></div>
+    </div>
+    <p class="vision-quote reveal reveal-delay-1">"To become Maharashtra's most <em>trusted multi-brand enterprise</em> — one that empowers families, transforms lifestyles, and builds a legacy worth inheriting."</p>
+    <div class="vision-pillars reveal reveal-delay-2">
+      <div class="pillar"><span class="pillar-icon">🏛️</span><h4 class="pillar-title">Scale with Integrity</h4><p class="pillar-text">Every outlet we open reflects our values — quality, trust, and customer-first thinking.</p></div>
+      <div class="pillar"><span class="pillar-icon">⚡</span><h4 class="pillar-title">Accelerate Growth</h4><p class="pillar-text">We are actively expanding into new cities, sectors, and franchise partnerships across India.</p></div>
+      <div class="pillar"><span class="pillar-icon">🌐</span><h4 class="pillar-title">Build an Ecosystem</h4><p class="pillar-text">Beyond franchises — we envision a full consumer ecosystem with digital products, loyalty, and data.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="section-header reveal">
+      <p class="about-label">Get In Touch</p>
+      <div class="section-divider"></div>
+      <h2>Partner With Immortal</h2>
+      <p style="color:var(--text-muted);max-width:420px;margin:0.8rem auto 0;font-size:0.9rem;line-height:1.7">For franchise inquiries, business partnerships, or media — we'd love to connect.</p>
+    </div>
+    <div class="contact-grid reveal reveal-delay-1">
+      <div class="contact-field"><label>Your Name</label><input type="text" placeholder="Full name"/></div>
+      <div class="contact-field"><label>Email Address</label><input type="email" placeholder="you@company.com"/></div>
+      <div class="contact-field"><label>Phone Number</label><input type="tel" placeholder="+91 00000 00000"/></div>
+      <div class="contact-field"><label>Subject</label><input type="text" placeholder="Partnership / Inquiry"/></div>
+      <div class="contact-field full"><label>Message</label><textarea rows="4" placeholder="Tell us about yourself and how you'd like to work with us..."></textarea></div>
+    </div>
+    <div class="contact-submit reveal reveal-delay-2">
+      <button class="btn-primary" style="cursor:pointer;font-family:'Inter',sans-serif;border:none">Send Message</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-logo">IMMORTAL ENTERPRISES</span>
+  <div class="footer-brands">
+    <span class="footer-brand">FirstCry</span><span class="footer-sep">·</span>
+    <span class="footer-brand">Lenskart</span><span class="footer-sep">·</span>
+    <span class="footer-brand">Bodyzone</span><span class="footer-sep">·</span>
+    <span class="footer-brand">Arvind</span>
+  </div>
+  <span class="footer-text">Pune &amp; Baramati, Maharashtra · © 2025</span>
+</footer>
+
+<script>
+// PARTICLES
+(function(){
+  const c=document.getElementById('particle-canvas');
+  const ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+  resize();window.addEventListener('resize',resize);
+  for(let i=0;i<80;i++){pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-0.5)*0.25,vy:(Math.random()-0.5)*0.25,r:Math.random()*1.5+0.3,gold:Math.random()>0.7})}
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.gold?'rgba(201,168,76,0.7)':'rgba(0,212,255,0.4)';ctx.fill();
+    });
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<120){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(201,168,76,${0.06*(1-d/120)})`;ctx.lineWidth=0.5;ctx.stroke()}
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// SCROLL REVEAL
+(function(){
+  const els=document.querySelectorAll('.reveal');
+  const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:0.12});
+  els.forEach(e=>io.observe(e));
+})();
+
+// LOCATION FILTER
+(function(){
+  const btns=document.querySelectorAll('.filter-btn');
+  const cards=document.querySelectorAll('.loc-card');
+  btns.forEach(btn=>{
+    btn.addEventListener('click',function(){
+      btns.forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      const f=this.dataset.filter;
+      cards.forEach(card=>{
+        if(f==='all'||card.dataset.brand===f){card.classList.remove('hidden')}
+        else{card.classList.add('hidden')}
+      });
+    });
+  });
+})();
+</script>
+
+<!-- THREE.JS 3D LOGO -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  const wrap = document.getElementById('logo-canvas-wrap');
+  if(!wrap) return;
+
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setSize(wrap.clientWidth||window.innerWidth, wrap.clientHeight||window.innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled = true;
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const W2=wrap.clientWidth||window.innerWidth, H2=wrap.clientHeight||window.innerHeight;
+  const camera = new THREE.PerspectiveCamera(42, W2/H2, 0.1, 100);
+  camera.position.set(0, 0, 6.2);
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.28));
+  const key = new THREE.DirectionalLight(0xFFDDAA, 2.8);
+  key.position.set(4,6,5); key.castShadow=true; scene.add(key);
+  const fill = new THREE.PointLight(0x3B82C4, 3.5, 20);
+  fill.position.set(-4,2,3); scene.add(fill);
+  const rim = new THREE.PointLight(0xE87228, 3, 15);
+  rim.position.set(0,-4,-2); scene.add(rim);
+  const topL = new THREE.PointLight(0xffffff, 1.5, 12);
+  topL.position.set(0,6,2); scene.add(topL);
+
+  // Materials
+  const mOrange = new THREE.MeshStandardMaterial({color:0xE87228,metalness:0.4,roughness:0.3});
+  const mOrangeDark = new THREE.MeshStandardMaterial({color:0xC85A10,metalness:0.5,roughness:0.25});
+  const mCenter = new THREE.MeshStandardMaterial({color:0xF09040,metalness:0.6,roughness:0.2,emissive:0xE87228,emissiveIntensity:0.18});
+  const mBlue = new THREE.MeshStandardMaterial({color:0x3B82C4,metalness:0.45,roughness:0.28,emissive:0x1a5fa0,emissiveIntensity:0.12});
+  const mConnector = new THREE.MeshStandardMaterial({color:0xE87228,metalness:0.3,roughness:0.5,transparent:true,opacity:0.45});
+
+  const logoGroup = new THREE.Group();
+  scene.add(logoGroup);
+
+  function makePerson(x,y,z,rz){
+    const g=new THREE.Group();
+    const hd=new THREE.Mesh(new THREE.SphereGeometry(0.135,16,16),mOrange); hd.position.set(0,0.29,0); hd.castShadow=true; g.add(hd);
+    const bd=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.115,0.33,12),mOrangeDark); bd.position.set(0,0,0); bd.castShadow=true; g.add(bd);
+    const ar=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.063,0.072),mOrange); ar.position.set(0,0.1,0); ar.castShadow=true; g.add(ar);
+    [-0.085,0.085].forEach(lx=>{
+      const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.046,0.036,0.23,8),mOrangeDark);
+      lg.position.set(lx,-0.25,0); lg.rotation.z=lx<0?0.18:-0.18; lg.castShadow=true; g.add(lg);
+    });
+    g.position.set(x,y,z); g.rotation.z=rz||0; return g;
+  }
+
+  [[0,0.88,0,0],[0,-0.88,0,Math.PI],[0.88,0,0,-Math.PI/2],[-0.88,0,0,Math.PI/2]]
+    .forEach(([x,y,z,rz])=>logoGroup.add(makePerson(x,y,z,rz)));
+  [[0.62,0.62,0.06,-Math.PI/4],[-0.62,0.62,0.06,Math.PI/4],[0.62,-0.62,0.06,-Math.PI*3/4],[-0.62,-0.62,0.06,Math.PI*3/4]]
+    .forEach(([x,y,z,rz])=>{const p=makePerson(x,y,z,rz);p.scale.setScalar(0.73);logoGroup.add(p);});
+
+  const hub=new THREE.Mesh(new THREE.OctahedronGeometry(0.29,2),mCenter); hub.castShadow=true; logoGroup.add(hub);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.40,0.026,16,64),mBlue); logoGroup.add(ring);
+  const outerRing=new THREE.Mesh(new THREE.TorusGeometry(1.25,0.018,12,80),
+    new THREE.MeshStandardMaterial({color:0xE87228,metalness:0.5,roughness:0.4,transparent:true,opacity:0.55}));
+  logoGroup.add(outerRing);
+
+  function bar(x1,y1,x2,y2){
+    const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(len,0.038,0.055),mConnector);
+    m.position.set((x1+x2)/2,(y1+y2)/2,-0.05); m.rotation.z=Math.atan2(dy,dx); logoGroup.add(m);
+  }
+  bar(0.88,0,0,0.88); bar(0,0.88,-0.88,0); bar(-0.88,0,0,-0.88); bar(0,-0.88,0.88,0);
+
+  const pGeo=new THREE.BufferGeometry();
+  const pPos=new Float32Array(180*3), pCol=new Float32Array(180*3);
+  for(let i=0;i<180;i++){
+    const phi=Math.random()*Math.PI*2,theta=Math.random()*Math.PI,r=2.2+Math.random()*3.5;
+    pPos[i*3]=r*Math.sin(theta)*Math.cos(phi); pPos[i*3+1]=r*Math.sin(theta)*Math.sin(phi); pPos[i*3+2]=r*Math.cos(theta);
+    const og=Math.random()>0.4;
+    pCol[i*3]=og?0.91:0.23; pCol[i*3+1]=og?0.45:0.51; pCol[i*3+2]=og?0.16:0.77;
+  }
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+  const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:0.038,vertexColors:true,transparent:true,opacity:0.7}));
+  scene.add(pts);
+
+  const basePos=logoGroup.children.map(c=>c.position.clone());
+
+  // State + buttons
+  let autoSpin=true, exploded=false, glowOn=false, explodeT=0, explodeDir=0;
+  const btnSpin=document.getElementById('btn-spin');
+  const btnExplode=document.getElementById('btn-explode');
+  const btnGlow=document.getElementById('btn-glow');
+  if(btnSpin) btnSpin.addEventListener('click',function(){autoSpin=!autoSpin;this.classList.toggle('active',autoSpin);});
+  if(btnExplode) btnExplode.addEventListener('click',function(){exploded=!exploded;explodeDir=exploded?1:-1;this.classList.toggle('active',exploded);});
+  if(btnGlow) btnGlow.addEventListener('click',function(){glowOn=!glowOn;this.classList.toggle('active',glowOn);});
+
+  // Drag
+  let drag=false,px=0,py=0,vx=0,vy=0;
+  renderer.domElement.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;vx=vy=0;});
+  window.addEventListener('mouseup',()=>drag=false);
+  window.addEventListener('mousemove',e=>{
+    if(!drag)return; vx=(e.clientX-px)*0.007; vy=(e.clientY-py)*0.007;
+    logoGroup.rotation.y+=vx; logoGroup.rotation.x+=vy; px=e.clientX; py=e.clientY;
+  });
+  renderer.domElement.addEventListener('touchstart',e=>{drag=true;px=e.touches[0].clientX;py=e.touches[0].clientY;},{passive:true});
+  window.addEventListener('touchend',()=>drag=false);
+  window.addEventListener('touchmove',e=>{
+    if(!drag)return; vx=(e.touches[0].clientX-px)*0.007; vy=(e.touches[0].clientY-py)*0.007;
+    logoGroup.rotation.y+=vx; logoGroup.rotation.x+=vy; px=e.touches[0].clientX; py=e.touches[0].clientY;
+  },{passive:true});
+  wrap.addEventListener('wheel',e=>{camera.position.z=Math.max(3,Math.min(12,camera.position.z+e.deltaY*0.01));e.preventDefault();},{passive:false});
+
+  // Animate
+  const clock=new THREE.Clock(); let time=0;
+  (function animate(){
+    requestAnimationFrame(animate);
+    const dt=clock.getDelta(); time+=dt;
+    if(!drag){
+      vx*=0.97; vy*=0.97;
+      if(autoSpin) logoGroup.rotation.y+=0.005+vx; else logoGroup.rotation.y+=vx;
+      logoGroup.rotation.x=Math.sin(time*0.28)*0.15+vy;
+    }
+    hub.scale.setScalar(1+Math.sin(time*2.6)*0.055);
+    mCenter.emissiveIntensity=0.12+Math.sin(time*2.6)*0.1;
+    ring.rotation.z=time*0.4; outerRing.rotation.z=-time*0.14;
+    pts.rotation.y=time*0.04; pts.rotation.x=time*0.02;
+    rim.position.x=Math.sin(time*0.65)*4; rim.position.z=Math.cos(time*0.65)*3;
+    if(explodeDir!==0){
+      explodeT=Math.max(0,Math.min(1,explodeT+explodeDir*dt*1.3));
+      logoGroup.children.forEach((child,i)=>{
+        if(i<basePos.length){const bp=basePos[i];const d=bp.clone().normalize().multiplyScalar(0.7);child.position.lerpVectors(bp,bp.clone().add(d),explodeT);}
+      });
+      if(explodeT===0||explodeT===1) explodeDir=0;
+    }
+    fill.intensity=glowOn?(3+Math.sin(time*3)*2):3;
+    rim.intensity=glowOn?(3+Math.cos(time*2.5)*2):3;
+    renderer.render(scene,camera);
+  })();
+
+  window.addEventListener('resize',()=>{
+    const w=wrap.clientWidth||window.innerWidth,h=wrap.clientHeight||window.innerHeight;
+    camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+  });
+})();
+</script>
+</body>
+</html>
